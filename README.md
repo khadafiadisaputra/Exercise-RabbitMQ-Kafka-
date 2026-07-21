@@ -11,12 +11,27 @@ Sistem ini mengimplementasikan konsep pemrosesan antrian menggunakan Apache Kafk
 ```mermaid
 graph TD
     A[Perangkat IoT / Postman] -->|1. Send HTTP Request| B[Laravel API Gateway]
-    B -->|2. Publish Payload| C[Apache Kafka Topic: sensor_stream]
+    
+    %% =======================
+    %% JALUR APACHE KAFKA
+    %% =======================
+    B -->|2a. Publish Payload| C[Apache Kafka Topic: sensor_stream]
     
     subgraph Parallel Consumer / Load Balancing
         C -->|Group: hydro_pantang_menyerah_v5| D[Worker 1: ListenKafkaData]
         C -->|Group: hydro_group_2| E[Worker 2: ListenKafkaData2]
     end
     
-    D -->|3. Cek Idempotency & Save| F[(Database MySQL)]
-    E -->|3. Cek Idempotency & Save| F[(Database MySQL)]
+    D -->|3a. Cek Idempotency & Save| F[(Database MySQL)]
+    E -->|3a. Cek Idempotency & Save| F[(Database MySQL)]
+
+    %% =======================
+    %% JALUR RABBITMQ
+    %% =======================
+    B -->|2b. Publish Payload| G[RabbitMQ Queue]
+    
+    subgraph Single Consumer (RabbitMQ)
+        G --> H[Worker: ListenRabbitMQData]
+    end
+    
+    H -->|3b. Save Data| F[(Database MySQL)]
