@@ -8,13 +8,15 @@ Sistem ini mengimplementasikan konsep pemrosesan antrian menggunakan Apache Kafk
 2. **Broker (Kafka):** API Gateway mem-publish pesan ke dalam topik `sensor_stream`.
 3. **Consumer (Workers):** Dua worker berjalan secara paralel menggunakan konsep *Round-Robin* (Load Balancing) untuk mengonsumsi data dan menyimpannya ke dalam Database MySQL.
 
-## 🚀 Cara Menjalankan Worker (Load Balancing)
-Untuk mengaktifkan pemrosesan data secara paralel dan mencegah penumpukan antrian (Consumer Lag), jalankan perintah berikut di dua terminal yang berbeda:
-
-**Terminal 1 (Worker Grup Utama):**
-```bash
-php artisan app:listen-kafka
-
-**Terminal 2 (Worker Grup Independen)**
-```bash
-php artisan app:listen-kafka-2
+```mermaid
+graph TD
+    A[Perangkat IoT / Postman] -->|1. Send HTTP Request| B[Laravel API Gateway]
+    B -->|2. Publish Payload| C[Apache Kafka Topic: sensor_stream]
+    
+    subgraph Parallel Consumer / Load Balancing
+        C -->|Group: hydro_pantang_menyerah_v5| D[Worker 1: ListenKafkaData]
+        C -->|Group: hydro_group_2| E[Worker 2: ListenKafkaData2]
+    end
+    
+    D -->|3. Cek Idempotency & Save| F[(Database MySQL)]
+    E -->|3. Cek Idempotency & Save| F[(Database MySQL)]
